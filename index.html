@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vistula Task Manager Extended</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Task Manager Extended</h1>
+        <nav>
+            <a href="index.html" class="active">Tasks</a>
+            <a href="statistics.html">Statistics</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <h2>Categories</h2>
+            <form id="category-form" class="inline-form">
+                <input type="text" id="category-name" placeholder="New category name (e.g., Study)" required>
+                <button type="submit">Add Category</button>
+            </form>
+            <div id="categories-list" class="badge-list"></div>
+        </section>
+
+        <section class="card">
+            <h2 id="form-title">Create New Task</h2>
+            <form id="task-form">
+                <input type="hidden" id="task-id">
+                <div class="form-group">
+                    <label for="task-title">Title *</label>
+                    <input type="text" id="task-title" required placeholder="Task title">
+                </div>
+                <div class="form-group">
+                    <label for="task-desc">Description</label>
+                    <textarea id="task-desc" rows="2" placeholder="Optional details..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="task-category">Category *</label>
+                    <select id="task-category" required></select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" id="save-task-btn">Save Task</button>
+                    <button type="button" id="cancel-edit-btn" class="secondary hidden">Cancel</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="section-header">
+                <h2>Tasks</h2>
+                <div class="filters">
+                    <select id="filter-category">
+                        <option value="all">All Categories</option>
+                    </select>
+                    <select id="filter-status">
+                        <option value="all">All Statuses</option>
+                        <option value="false">Incomplete</option>
+                        <option value="true">Completed</option>
+                    </select>
+                </div>
+            </div>
+            <div id="tasks-list" class="tasks-list"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
