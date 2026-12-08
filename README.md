@@ -52,7 +52,7 @@ Public configuration is stored in `config.json`:
 
 ```json
 {
-  "supabaseUrl": "[https://hfypmepstbkvsotlguvn.supabase.co](https://hfypmepstbkvsotlguvn.supabase.co)",
+  "supabaseUrl": "https://hfypmepstbkvsotlguvn.supabase.co",
   "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmeXBtZXBzdGJrdnNvdGxndXZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NTUxODAsImV4cCI6MjExMjIzMTE4MH0.ZszmGuOq2wti2IHXORZ0xbUd81C-Oj2TPtJ6IBJmw_c"
 }
 ```
