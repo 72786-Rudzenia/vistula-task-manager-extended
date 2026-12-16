@@ -1,5 +1,7 @@
 let config = {};
 let categories = [];
+let sortByColor = false;
+const colorOrder = ["red", "blue", "green", "yellow"];
 
 document.addEventListener('DOMContentLoaded', async () => {
     const res = await fetch('config.json');
@@ -13,6 +15,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('cancel-edit-btn').addEventListener('click', resetTaskForm);
     document.getElementById('filter-category').addEventListener('change', loadTasks);
     document.getElementById('filter-status').addEventListener('change', loadTasks);
+    document.getElementById('sortByColorBtn').addEventListener('click', () => { 
+        sortByColor = !sortByColor;
+        loadTasks();
+    });
 });
 
 function getHeaders(extra = {}) {
@@ -89,7 +95,19 @@ async function loadTasks() {
         headers: getHeaders()
     });
     const tasks = await response.json();
-    renderTasks(tasks);
+    const sortedTasks = sortByColor
+        ? [...tasks].sort((a, b) => {
+            const aName = (a.categories?.name || '').toLowerCase();
+            const bName = (b.categories?.name || '').toLowerCase();
+            const aIdx = colorOrder.indexOf(aName);
+            const bIdx = colorOrder.indexOf(bName);
+            if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+            if (aIdx !== -1) return -1;
+            if (bIdx !== -1) return 1;
+            return aName.localeCompare(bName);
+        })
+        : tasks;
+    renderTasks(sortedTasks); 
 }
 
 function renderTasks(tasks) {
@@ -101,12 +119,13 @@ function renderTasks(tasks) {
 
     container.innerHTML = tasks.map(task => {
         const categoryName = task.categories ? task.categories.name : 'Uncategorized';
+        const color = colorOrder.includes(categoryName.toLowerCase()) ? categoryName.toLowerCase() : '';
         return `
             <div class="task-item ${task.completed ? 'completed' : ''}">
                 <div>
                     <div class="task-title">${escapeHtml(task.title)}</div>
                     ${task.description ? `<div class="task-desc">${escapeHtml(task.description)}</div>` : ''}
-                    <span class="badge">${escapeHtml(categoryName)}</span>
+                    <span class="badge" ${color ? `style="background:${color};color:#fff;"` : ''}>${escapeHtml(categoryName)}</span>
                 </div>
                 <div class="task-actions">
                     <button class="small secondary" onclick="toggleTaskStatus(${task.id}, ${!task.completed})">
