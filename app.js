@@ -1,7 +1,12 @@
 let config = {};
 let categories = [];
 let sortByColor = false;
-const colorOrder = ["red", "blue", "green", "yellow"];
+
+const categoryColors = {
+    personal: '#3b82f6',
+    university: '#8b5cf6',
+    work: '#10b981'
+};
 
 document.addEventListener('DOMContentLoaded', async () => {
     const res = await fetch('config.json');
@@ -15,7 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('cancel-edit-btn').addEventListener('click', resetTaskForm);
     document.getElementById('filter-category').addEventListener('change', loadTasks);
     document.getElementById('filter-status').addEventListener('change', loadTasks);
-    document.getElementById('sortByColorBtn').addEventListener('click', () => { 
+    document.getElementById('sortByColorBtn').addEventListener('click', () => {
         sortByColor = !sortByColor;
         loadTasks();
     });
@@ -95,19 +100,21 @@ async function loadTasks() {
         headers: getHeaders()
     });
     const tasks = await response.json();
+
+    const categoryKeys = Object.keys(categoryColors);
     const sortedTasks = sortByColor
         ? [...tasks].sort((a, b) => {
             const aName = (a.categories?.name || '').toLowerCase();
             const bName = (b.categories?.name || '').toLowerCase();
-            const aIdx = colorOrder.indexOf(aName);
-            const bIdx = colorOrder.indexOf(bName);
+            const aIdx = categoryKeys.indexOf(aName);
+            const bIdx = categoryKeys.indexOf(bName);
             if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
             if (aIdx !== -1) return -1;
             if (bIdx !== -1) return 1;
             return aName.localeCompare(bName);
         })
         : tasks;
-    renderTasks(sortedTasks); 
+    renderTasks(sortedTasks);
 }
 
 function renderTasks(tasks) {
@@ -119,7 +126,7 @@ function renderTasks(tasks) {
 
     container.innerHTML = tasks.map(task => {
         const categoryName = task.categories ? task.categories.name : 'Uncategorized';
-        const color = colorOrder.includes(categoryName.toLowerCase()) ? categoryName.toLowerCase() : '';
+        const color = categoryColors[categoryName.toLowerCase()] || '';
         return `
             <div class="task-item ${task.completed ? 'completed' : ''}">
                 <div>
