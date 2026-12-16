@@ -1,12 +1,7 @@
 let config = {};
 let categories = [];
+let currentTasks = [];
 let sortByColor = false;
-
-const categoryColors = {
-    personal: '#3b82f6',
-    university: '#8b5cf6',
-    work: '#10b981'
-};
 
 document.addEventListener('DOMContentLoaded', async () => {
     const res = await fetch('config.json');
@@ -22,7 +17,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('filter-status').addEventListener('change', loadTasks);
     document.getElementById('sortByColorBtn').addEventListener('click', () => {
         sortByColor = !sortByColor;
-        loadTasks();
+        document.getElementById('sortByColorBtn').classList.toggle('active', sortByColor);
+        renderTasks(getDisplayTasks());
     });
 });
 
@@ -33,6 +29,31 @@ function getHeaders(extra = {}) {
         'Content-Type': 'application/json',
         ...extra
     };
+}
+
+function getTaskColor(task) {
+    if (task.categories && task.categories.color) {
+        return task.categories.color;
+    }
+    const found = categories.find(cat => cat.id === task.category_id);
+    return found && found.color ? found.color : '';
+}
+
+function getDisplayTasks() {
+    if (!sortByColor) {
+        return currentTasks;
+    }
+
+    return [...currentTasks].sort((a, b) => {
+        const colorA = getTaskColor(a).trim().toLowerCase();
+        const colorB = getTaskColor(b).trim().toLowerCase();
+
+        if (!colorA && !colorB) return 0;
+        if (!colorA) return 1;
+        if (!colorB) return -1;
+
+        return colorA.localeCompare(colorB);
+    });
 }
 
 async function loadCategories() {
@@ -47,7 +68,10 @@ async function loadCategories() {
 
 function renderCategories() {
     const list = document.getElementById('categories-list');
-    list.innerHTML = categories.map(cat => `<span class="badge">${escapeHtml(cat.name)}</span>`).join('');
+    list.innerHTML = categories.map(cat => {
+        const style = cat.color ? `style="background:${escapeHtml(cat.color)};color:#fff;border-color:${escapeHtml(cat.color)};"` : '';
+        return `<span class="badge" ${style}>${escapeHtml(cat.name)}</span>`;
+    }).join('');
 }
 
 function populateCategorySelects() {
@@ -67,18 +91,21 @@ function populateCategorySelects() {
 
 async function handleCreateCategory(e) {
     e.preventDefault();
-    const input = document.getElementById('category-name');
-    const name = input.value.trim();
+    const nameInput = document.getElementById('category-name');
+    const colorInput = document.getElementById('category-color');
+    const name = nameInput.value.trim();
+    const color = colorInput ? colorInput.value : '#3b82f6';
     if (!name) return;
 
     await fetch(`${config.supabaseUrl}/rest/v1/categories`, {
         method: 'POST',
         headers: getHeaders({ 'Prefer': 'return=representation' }),
-        body: JSON.stringify({ name })
+        body: JSON.stringify({ name, color })
     });
 
-    input.value = '';
+    nameInput.value = '';
     await loadCategories();
+    await loadTasks();
 }
 
 async function loadTasks() {
@@ -86,7 +113,7 @@ async function loadTasks() {
     const statusFilter = document.getElementById('filter-status').value;
 
     const params = new URLSearchParams();
-    params.append('select', '*,categories(name)');
+    params.append('select', '*,categories(name,color)');
     params.append('order', 'id.desc');
 
     if (categoryFilter !== 'all') {
@@ -99,22 +126,8 @@ async function loadTasks() {
     const response = await fetch(`${config.supabaseUrl}/rest/v1/tasks?${params.toString()}`, {
         headers: getHeaders()
     });
-    const tasks = await response.json();
-
-    const categoryKeys = Object.keys(categoryColors);
-    const sortedTasks = sortByColor
-        ? [...tasks].sort((a, b) => {
-            const aName = (a.categories?.name || '').toLowerCase();
-            const bName = (b.categories?.name || '').toLowerCase();
-            const aIdx = categoryKeys.indexOf(aName);
-            const bIdx = categoryKeys.indexOf(bName);
-            if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-            if (aIdx !== -1) return -1;
-            if (bIdx !== -1) return 1;
-            return aName.localeCompare(bName);
-        })
-        : tasks;
-    renderTasks(sortedTasks);
+    currentTasks = await response.json();
+    renderTasks(getDisplayTasks());
 }
 
 function renderTasks(tasks) {
@@ -126,13 +139,17 @@ function renderTasks(tasks) {
 
     container.innerHTML = tasks.map(task => {
         const categoryName = task.categories ? task.categories.name : 'Uncategorized';
-        const color = categoryColors[categoryName.toLowerCase()] || '';
+        const color = getTaskColor(task);
+        const badgeStyle = color
+            ? `style="background:${escapeHtml(color)};color:#fff;border-color:${escapeHtml(color)};"`
+            : '';
+
         return `
             <div class="task-item ${task.completed ? 'completed' : ''}">
                 <div>
                     <div class="task-title">${escapeHtml(task.title)}</div>
                     ${task.description ? `<div class="task-desc">${escapeHtml(task.description)}</div>` : ''}
-                    <span class="badge" ${color ? `style="background:${color};color:#fff;"` : ''}>${escapeHtml(categoryName)}</span>
+                    <span class="badge" ${badgeStyle}>${escapeHtml(categoryName)}</span>
                 </div>
                 <div class="task-actions">
                     <button class="small secondary" onclick="toggleTaskStatus(${task.id}, ${!task.completed})">
